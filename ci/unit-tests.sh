@@ -1,9 +1,10 @@
 #!/bin/sh
-# Pruebas unitarias del backend (Jest) dentro de un contenedor desechable node:20-alpine.
+# Pruebas unitarias (Jest en el backend, Vitest en el frontend) dentro de un contenedor desechable node:20-alpine.
 # Se usa "docker cp" en lugar de un volumen porque Jenkins corre en un contenedor y la ruta
 # de su workspace no existe en el host de Docker.
 set -eu
-cd "$(dirname "$0")/.."
+# Sin argumento prueba el backend; con un argumento (p. ej. "frontend") prueba esa carpeta del workspace.
+cd "${1:-$(dirname "$0")/..}"
 NAME="ci-unit-tests-$$"
 trap 'docker rm -f "$NAME" >/dev/null 2>&1 || true' EXIT
 

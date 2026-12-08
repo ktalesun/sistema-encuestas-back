@@ -5,8 +5,29 @@ on:
   pull_request:
 
 jobs:
+  test-backend:
+    name: Pruebas unitarias del backend (Jest)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Instalar pnpm y dependencias
+        run: |
+          npm install -g pnpm
+          pnpm install --frozen-lockfile
+
+      - name: Ejecutar pruebas
+        run: pnpm test
+
   build-backend:
     name: Construir imagen del backend
+    needs: test-backend
     runs-on: ubuntu-latest
     steps:
       - name: Descargar código

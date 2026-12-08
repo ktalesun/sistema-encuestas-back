@@ -184,10 +184,28 @@ Interfaz: http://localhost:8080 (puertos 8080 y 50000). La configuración se con
 | Checkout | Clona backend y frontend y carga los `.env.prod` desde las credenciales |
 | Build | Construye las imágenes de los dos servicios, etiquetadas con el número de build |
 | Test - Unitarias | Ejecuta `pnpm test` (Jest) en un contenedor desechable |
+| Test - Unitarias Frontend | Ejecuta `pnpm test` (Vitest) del frontend en un contenedor desechable |
 | Test - Comunicación | Levanta PostgreSQL + backend + frontend y ejecuta `ci/smoke-test.sh`, que verifica la comunicación por nombre de servicio (frontend → backend → postgres) |
 | post | Archiva los logs, baja los contenedores y borra los `.env.prod` del workspace |
 
 Los archivos de `ci/` ajustan nombres, puertos y red para que el pipeline no choque con el stack local de la Entrega 1. Si algún paso falla, el build falla.
+
+## ☁️ Integración continua en la nube
+
+Además de Jenkins, el repositorio usa dos servicios de CI en la nube, ambos disparados en cada push:
+
+| Servicio | Archivo | Qué hace |
+|---|---|---|
+| GitHub Actions | `.github/workflows/docker-build.yml` | Corre las pruebas de Jest y construye la imagen del backend |
+| CircleCI | `.circleci/config.yml` | Corre las pruebas, construye la imagen y la publica en GitHub Container Registry (`ghcr.io/ktalesun/sistema-encuestas-api`) desde `main` y las etiquetas `vX.Y.Z` |
+
+CircleCI necesita dos variables de entorno en su proyecto: `GHCR_USER` y `GHCR_TOKEN` (token con permiso `write:packages`).
+
+```bash
+pnpm test        # pruebas unitarias (Jest)
+```
+
+El historial de versiones está en [CHANGELOG.md](CHANGELOG.md) (versionado semántico, etiquetas `vX.Y.Z` en GitHub).
 
 ## 🚀 Ejecución
 
