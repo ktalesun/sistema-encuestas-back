@@ -1,0 +1,62 @@
+# Segundo servicio de CI en la nube (el primero es GitHub Actions): CircleCI.
+# Flujo: pruebas (Jest) -> construir la imagen del backend -> publicarla en GitHub Container Registry
+# (la publicación solo ocurre en la rama main y en las etiquetas de versión vX.Y.Z).
+#
+# Variables que se definen en el proyecto de CircleCI (Project Settings -> Environment Variables):
+#   GHCR_USER  usuario de GitHub (ktalesun)
+#   GHCR_TOKEN token (classic) con el permiso write:packages
+version: 2.1
+
+jobs:
+  test:
+    docker:
+      - image: cimg/node:20.18
+    steps:
+      - checkout
+      - run:
+          name: Instalar pnpm
+          command: sudo npm install -g pnpm
+      - run:
+          name: Instalar dependencias
+          command: pnpm install --frozen-lockfile
+      - run:
+          name: Pruebas unitarias (Jest)
+          command: pnpm test
+
+  build-image:
+    docker:
+      - image: cimg/base:stable
+    environment:
+      IMAGE: ghcr.io/ktalesun/sistema-encuestas-api
+    steps:
+      - checkout
+      - setup_remote_docker
+      - run:
+          name: Construir imagen del backend
+          command: docker build -t "$IMAGE:$CIRCLE_SHA1" .
+      - run:
+          name: Publicar en GHCR (solo main y etiquetas de versión)
+          command: |
+            if [ "$CIRCLE_BRANCH" = "main" ] || [ -n "${CIRCLE_TAG:-}" ]; then
+              echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+              VERSION="${CIRCLE_TAG:-latest}"
+              docker tag "$IMAGE:$CIRCLE_SHA1" "$IMAGE:$VERSION"
+              docker push "$IMAGE:$CIRCLE_SHA1"
+              docker push "$IMAGE:$VERSION"
+            else
+              echo "Rama $CIRCLE_BRANCH: la imagen se construye pero no se publica."
+            fi
+
+workflows:
+  ci:
+    jobs:
+      - test:
+          filters:
+            tags:
+              only: /.*/
+      - build-image:
+          requires:
+            - test
+          filters:
+            tags:
+              only: /.*/

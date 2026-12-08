@@ -69,6 +69,13 @@ pipeline {
             }
         }
 
+        stage('Test - Unitarias Frontend') {
+            steps {
+                // Mismo script, apuntando a la carpeta del frontend (Vitest).
+                sh 'sh backend/ci/unit-tests.sh frontend'
+            }
+        }
+
         stage('Test - Comunicación') {
             steps {
                 // Levanta PostgreSQL + backend (red ci-app-network) y luego el frontend, que se une a esa red.
